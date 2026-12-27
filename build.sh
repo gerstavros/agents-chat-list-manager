@@ -18,7 +18,10 @@ if ! python3 -c "import tkinter" >/dev/null 2>&1; then
     exit 1
 fi
 
-if [ ! -d .buildenv ]; then
+# Recreate the build venv if it is missing or broken (e.g. a venv copied from
+# another machine/path has dangling interpreter symlinks and a dead pip).
+if [ ! -x .buildenv/bin/python ] || ! .buildenv/bin/python -c "" >/dev/null 2>&1; then
+    rm -rf .buildenv
     python3 -m venv .buildenv
 fi
 source .buildenv/bin/activate
