@@ -184,11 +184,27 @@ class ConversationListPanel(ctk.CTkFrame):
         self._all = convs
         self._apply_filters()
 
+    def update_conversation(self, updated: ConversationMeta) -> None:
+        """Replace one conversation's metadata in-place and re-render at once.
+
+        Used after a local edit (rename) so the row reflects the new title
+        immediately, without waiting for a full background rescan of every
+        adapter (which can take several seconds on large histories).
+        """
+        self._all = [updated if c.iid == updated.iid else c for c in self._all]
+        self._apply_filters()
+
     def get_selected(self) -> ConversationMeta | None:
         selection = self.tree.selection()
         if not selection:
             return None
         return self._meta_by_iid.get(selection[0])
+
+    def get_conversation(self, iid: str) -> ConversationMeta | None:
+        for conv in self._all:
+            if conv.iid == iid:
+                return conv
+        return None
 
     def _apply_filters(self) -> None:
         query = self.search_var.get().strip().lower()

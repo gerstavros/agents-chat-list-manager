@@ -74,6 +74,12 @@ class TranscriptViewPanel(ctk.CTkFrame):
         self.status_label.configure(text=meta.title)
         self._render()
 
+    def update_title(self, meta: ConversationMeta) -> None:
+        """Refresh the header when the displayed conversation is renamed."""
+        if self._meta is not None and self._meta.iid == meta.iid:
+            self._meta = meta
+            self.status_label.configure(text=meta.title)
+
     def clear(self) -> None:
         self._meta = None
         self._messages = []

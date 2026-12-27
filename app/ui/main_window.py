@@ -97,7 +97,11 @@ class MainWindow:
                         self.status_label.configure(text=_("status.loaded", count=len(payload)))
                     elif kind == "messages":
                         meta, messages = payload
-                        self.transcript_panel.show_messages(meta, messages)
+                        # Prefer the current list metadata: a rename that lands
+                        # while a transcript is still loading must not restore
+                        # the old title in the viewer header.
+                        current = self.list_panel.get_conversation(meta.iid) or meta
+                        self.transcript_panel.show_messages(current, messages)
             except queue.Empty:
                 pass
             self.root.after(100, poll)
@@ -159,8 +163,10 @@ class MainWindow:
                 self.root, _("error.rename_title"), _("error.rename_message", error=str(exc))
             )
             return
-        self.refresh()
-        self.on_select(updated)
+        # Only the title changed: patch the list row and transcript header
+        # immediately instead of triggering a slow full rescan (and reload).
+        self.list_panel.update_conversation(updated)
+        self.transcript_panel.update_title(updated)
 
     def on_export_request(self, meta: ConversationMeta) -> None:
         messages = self.service.load(meta)
