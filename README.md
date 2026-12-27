@@ -96,6 +96,13 @@ Tests run only on test files under `tests/fixtures/` (and synthetic SQLite
 Zed adapters) — they never touch your real `~/.claude`, `~/.qwen`,
 `~/.codewhale`, `~/.codex`, `~/.local/share/opencode`, or `~/.local/share/zed` data.
 
+`tests/test_tree_sync.py` additionally guards the shared `app/` logic against
+drift from the CLI sibling's `core/` copy: when `agents-chat-list-manager-cli/`
+is checked out next to this repo it asserts the shared source files are
+byte-identical and the test suites match apart from the `app.`/`core.` import
+prefix (it skips itself in a standalone clone). To fix drift, run
+`./sync-shared.sh` from the parent `agents-chat-manager/` directory.
+
 ## Internationalization
 
 Only English (`locales/en.json`) ships today. Adding a language is a drop-in file:
