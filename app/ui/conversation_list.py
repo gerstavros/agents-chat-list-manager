@@ -17,13 +17,18 @@ _COLUMNS = ("tool", "project", "title", "updated", "messages")
 
 
 class ConversationListPanel(ctk.CTkFrame):
-    def __init__(self, parent, on_select, on_delete, on_export, on_refresh, on_settings):
+    def __init__(
+        self, parent, on_select, on_delete, on_export, on_refresh, on_settings,
+        on_rename, supports_rename,
+    ):
         super().__init__(parent)
         self._on_select = on_select
         self._on_delete = on_delete
         self._on_export = on_export
         self._on_refresh = on_refresh
         self._on_settings = on_settings
+        self._on_rename = on_rename
+        self._supports_rename = supports_rename
 
         self._all: list[ConversationMeta] = []
         self._filtered: list[ConversationMeta] = []
@@ -111,6 +116,7 @@ class ConversationListPanel(ctk.CTkFrame):
         self.tree.configure(yscrollcommand=self.tree_scrollbar.set)
         self.tree.pack(side="left", fill="both", expand=True)
         self.tree.bind("<<TreeviewSelect>>", self._handle_select)
+        self.tree.bind("<F2>", lambda _e: self._handle_rename())
         # Mouse-wheel scrolling over the table (Windows/macOS + X11 Button-4/5).
         self.tree.bind("<MouseWheel>", self._on_mousewheel)
         self.tree.bind("<Button-4>", self._on_mousewheel)
@@ -132,9 +138,9 @@ class ConversationListPanel(ctk.CTkFrame):
         return "break"
 
     def _build_context_menu(self) -> None:
-        """Right-click menu on the conversation table (Delete / Export; Rename
-        will be added later). Custom CTk popup — see app/ui/menus.py.
-        Bound to ButtonPress so releasing the button never activates an item."""
+        """Right-click menu on the conversation table (Rename / Delete / Export).
+        Custom CTk popup — see app/ui/menus.py. Bound to ButtonPress so
+        releasing the button never activates an item."""
         self._context_menu: ContextMenu | None = None
         self.tree.bind("<ButtonPress-3>", self._on_context_menu)
         if sys.platform == "darwin":
@@ -154,13 +160,17 @@ class ConversationListPanel(ctk.CTkFrame):
     def _open_context_menu(self, x: int, y: int) -> None:
         if self._context_menu is not None:
             self._context_menu.close()
-        menu = ContextMenu(
-            self,
+        items = []
+        meta = self.get_selected()
+        if meta is not None and self._supports_rename(meta):
+            items.append((_("toolbar.rename"), self._handle_rename))
+        items.extend(
             [
                 (_("toolbar.delete"), self._handle_delete),
                 (_("toolbar.export"), self._handle_export),
-            ],
+            ]
         )
+        menu = ContextMenu(self, items)
         self._context_menu = menu
         menu.show(x, y)
 
@@ -260,3 +270,8 @@ class ConversationListPanel(ctk.CTkFrame):
         meta = self.get_selected()
         if meta is not None:
             self._on_export(meta)
+
+    def _handle_rename(self) -> None:
+        meta = self.get_selected()
+        if meta is not None and self._supports_rename(meta):
+            self._on_rename(meta)

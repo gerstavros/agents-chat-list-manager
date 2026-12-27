@@ -19,6 +19,7 @@
   "toolbar.date_30d": "Last 30 days",
   "toolbar.refresh": "Refresh",
   "toolbar.delete": "Delete",
+  "toolbar.rename": "Rename...",
   "toolbar.export": "Export...",
   "toolbar.settings": "Settings",
 
@@ -33,6 +34,11 @@
   "confirm.delete_message": "Delete this conversation permanently? This cannot be undone.\n\nTitle: {title}",
   "error.delete_title": "Delete failed",
   "error.delete_message": "Could not delete the conversation:\n{error}",
+
+  "rename.title": "Rename conversation",
+  "rename.prompt": "New title:",
+  "error.rename_title": "Rename failed",
+  "error.rename_message": "Could not rename the conversation:\n{error}",
 
   "export.dialog_title": "Export conversation",
   "export.success_title": "Export complete",
@@ -58,6 +64,7 @@
   "dialog.yes": "Yes",
   "dialog.no": "No",
   "dialog.ok": "OK",
+  "dialog.cancel": "Cancel",
   "settings.browse": "Browse...",
   "settings.reset": "Reset to default",
   "settings.appearance": "Appearance",

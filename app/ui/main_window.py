@@ -11,7 +11,7 @@ import customtkinter as ctk
 from .. import i18n
 from ..config import AppConfig
 from ..export import export_conversation
-from .dialogs import ask_yes_no, show_error, show_info
+from .dialogs import ask_text, ask_yes_no, show_error, show_info
 from ..i18n import _
 from ..models import ConversationMeta
 from ..registry import build_adapters
@@ -52,6 +52,8 @@ class MainWindow:
             on_export=self.on_export_request,
             on_refresh=self.refresh,
             on_settings=self.open_settings,
+            on_rename=self.on_rename_request,
+            supports_rename=self._supports_rename,
         )
         self.transcript_panel = TranscriptViewPanel(paned)
         paned.add(self.list_panel, weight=1)
@@ -137,6 +139,28 @@ class MainWindow:
             return
         self.transcript_panel.clear()
         self.refresh()
+
+    def _supports_rename(self, meta: ConversationMeta) -> bool:
+        return self.service.supports_rename(meta)
+
+    def on_rename_request(self, meta: ConversationMeta) -> None:
+        new_title = ask_text(
+            self.root, _("rename.title"), _("rename.prompt"), initial=meta.title
+        )
+        if new_title is None:
+            return
+        new_title = new_title.strip()
+        if not new_title or new_title == meta.title:
+            return
+        try:
+            updated = self.service.rename(meta, new_title)
+        except (OSError, ValueError) as exc:
+            show_error(
+                self.root, _("error.rename_title"), _("error.rename_message", error=str(exc))
+            )
+            return
+        self.refresh()
+        self.on_select(updated)
 
     def on_export_request(self, meta: ConversationMeta) -> None:
         messages = self.service.load(meta)

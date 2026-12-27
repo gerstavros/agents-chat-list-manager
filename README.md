@@ -61,6 +61,12 @@ matching container) — same caveat as the CLI sibling.
 - Search (title/project substring), filter by tool, filter by relative date range,
   sortable columns.
 - Read-only transcript viewer with a "show raw JSON" toggle per message.
+- Rename a conversation (right-click → Rename... or F2) — writes the title
+  where each tool stores it natively: Claude Code's `custom-title` JSONL
+  record, Codex's `session_index.jsonl` thread name, Qwen Code's
+  `custom_title` record + `.title.json` sidecar, codewhale-tui's
+  `metadata.title`, opencode's `session`/`session_v2` `title` column, and
+  Zed's `summary` + zstd-compressed thread JSON `title`.
 - Delete a conversation (with confirmation) — removes the underlying file(s).
 - Export a conversation to `.md` or `.txt`.
 - Settings dialog: view auto-detected storage path per tool, override it with a
