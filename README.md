@@ -67,6 +67,13 @@ matching container) — same caveat as the CLI sibling.
   `custom_title` record + `.title.json` sidecar, codewhale-tui's
   `metadata.title`, opencode's `session`/`session_v2` `title` column, and
   Zed's `summary` + zstd-compressed thread JSON `title`.
+- **Copy to other agent** (toolbar button or context menu) — copies the
+  selected conversation into another tool's native storage, preserving the
+  title, timestamps and workspace folder so it appears in that agent's own
+  `/resume` / sessions list (and in this app). The source conversation is left
+  untouched. Supported targets: Claude Code, Codex, Qwen Code, codewhale-tui,
+  opencode (v1/v2), Zed. Phase 1 is a textual copy: roles, message order and
+  text are preserved; tool calls/thinking markers are carried as plain text.
 - Delete a conversation (with confirmation) — removes the underlying file(s).
 - Export a conversation to `.md` or `.txt`.
 - Settings dialog: view auto-detected storage path per tool, override it with a
