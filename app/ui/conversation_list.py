@@ -19,7 +19,7 @@ _COLUMNS = ("tool", "project", "title", "updated", "messages")
 class ConversationListPanel(ctk.CTkFrame):
     def __init__(
         self, parent, on_select, on_delete, on_export, on_refresh, on_settings,
-        on_rename, supports_rename,
+        on_rename, supports_rename, on_copy,
     ):
         super().__init__(parent)
         self._on_select = on_select
@@ -29,6 +29,7 @@ class ConversationListPanel(ctk.CTkFrame):
         self._on_settings = on_settings
         self._on_rename = on_rename
         self._supports_rename = supports_rename
+        self._on_copy = on_copy
 
         self._all: list[ConversationMeta] = []
         self._filtered: list[ConversationMeta] = []
@@ -86,6 +87,14 @@ class ConversationListPanel(ctk.CTkFrame):
         )
         delete_btn.pack(side="left", padx=4)
         Tooltip(delete_btn, _("toolbar.delete"))
+
+        self.copy_btn = ctk.CTkButton(
+            toolbar,
+            text=_("toolbar.copy_to_other"),
+            width=140,
+            command=self._handle_copy,
+        )
+        self.copy_btn.pack(side="left", padx=4)
 
         ctk.CTkButton(toolbar, text=_("toolbar.export"), width=90, command=self._handle_export).pack(
             side="left", padx=4
@@ -164,6 +173,7 @@ class ConversationListPanel(ctk.CTkFrame):
         meta = self.get_selected()
         if meta is not None and self._supports_rename(meta):
             items.append((_("toolbar.rename"), self._handle_rename))
+        items.append((_("toolbar.copy_to_other"), self._handle_copy))
         items.extend(
             [
                 (_("toolbar.delete"), self._handle_delete),
@@ -193,6 +203,16 @@ class ConversationListPanel(ctk.CTkFrame):
         """
         self._all = [updated if c.iid == updated.iid else c for c in self._all]
         self._apply_filters()
+
+    def add_conversation(self, created: ConversationMeta) -> None:
+        """Append a newly-created conversation (e.g. after a copy) immediately."""
+        self._all = [c for c in self._all if c.iid != created.iid]
+        self._all.append(created)
+        self._apply_filters()
+        if created.iid in self._meta_by_iid:
+            self.tree.selection_set(created.iid)
+            self.tree.focus(created.iid)
+            self.tree.see(created.iid)
 
     def get_selected(self) -> ConversationMeta | None:
         selection = self.tree.selection()
@@ -291,3 +311,8 @@ class ConversationListPanel(ctk.CTkFrame):
         meta = self.get_selected()
         if meta is not None and self._supports_rename(meta):
             self._on_rename(meta)
+
+    def _handle_copy(self) -> None:
+        meta = self.get_selected()
+        if meta is not None:
+            self._on_copy(meta)

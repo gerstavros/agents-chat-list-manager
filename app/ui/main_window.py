@@ -11,7 +11,7 @@ import customtkinter as ctk
 from .. import i18n
 from ..config import AppConfig
 from ..export import export_conversation
-from .dialogs import ask_text, ask_yes_no, show_error, show_info
+from .dialogs import ask_copy_target, ask_text, ask_yes_no, show_error, show_info
 from ..i18n import _
 from ..models import ConversationMeta
 from ..registry import build_adapters
@@ -54,6 +54,7 @@ class MainWindow:
             on_settings=self.open_settings,
             on_rename=self.on_rename_request,
             supports_rename=self._supports_rename,
+            on_copy=self.on_copy_request,
         )
         self.transcript_panel = TranscriptViewPanel(paned)
         paned.add(self.list_panel, weight=1)
@@ -167,6 +168,38 @@ class MainWindow:
         # immediately instead of triggering a slow full rescan (and reload).
         self.list_panel.update_conversation(updated)
         self.transcript_panel.update_title(updated)
+
+    def on_copy_request(self, meta: ConversationMeta) -> None:
+        targets: list[tuple[str, str]] = []
+        for adapter in self.service.import_targets():
+            if adapter.tool_id == meta.tool_id:
+                continue
+            targets.append((_(adapter.display_name_key), adapter.tool_id))
+        if not targets:
+            show_error(self.root, _("error.copy_title"), _("copy.no_targets"))
+            return
+        target_tool = ask_copy_target(
+            self.root,
+            _("copy.title"),
+            _("copy.prompt", title=meta.title),
+            meta.project_path,
+            targets,
+        )
+        if target_tool is None:
+            return
+        try:
+            created = self.service.convert(meta, target_tool)
+        except (OSError, ValueError) as exc:
+            show_error(
+                self.root, _("error.copy_title"), _("error.copy_message", error=str(exc))
+            )
+            return
+        target_label = next(label for label, tool_id in targets if tool_id == target_tool)
+        self.list_panel.add_conversation(created)
+        self.on_select(created)
+        self.status_label.configure(
+            text=_("status.copied", tool=target_label, title=created.title)
+        )
 
     def on_export_request(self, meta: ConversationMeta) -> None:
         messages = self.service.load(meta)

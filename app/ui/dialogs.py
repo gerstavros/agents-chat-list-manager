@@ -152,3 +152,101 @@ def ask_text(parent, title: str, message: str, initial: str = "") -> str | None:
     dialog = _TextDialog(parent, title, message, initial)
     parent.wait_window(dialog)
     return dialog.result
+
+
+class _CopyDialog(ctk.CTkToplevel):
+    """Themed modal dialog to pick the target agent for copying a conversation."""
+
+    def __init__(
+        self,
+        parent,
+        title: str,
+        prompt: str,
+        workspace: str,
+        targets: list[tuple[str, str]],
+    ):
+        super().__init__(parent)
+        self.title(title)
+        self.resizable(False, False)
+        self.result: str | None = None
+        self._targets = targets
+        self.transient(parent)
+
+        frame = ctk.CTkFrame(self)
+        frame.pack(fill="both", expand=True, padx=14, pady=14)
+        ctk.CTkLabel(frame, text=title, font=("TkDefaultFont", 13, "bold")).pack(
+            anchor="w", pady=(0, 8)
+        )
+        ctk.CTkLabel(frame, text=prompt, wraplength=380, justify="left", anchor="w").pack(
+            fill="x", pady=(0, 6)
+        )
+        self._combo = ctk.CTkComboBox(
+            frame,
+            values=[label for label, _tool_id in targets],
+            state="readonly",
+            width=380,
+        )
+        self._combo.set(targets[0][0])
+        self._combo.pack(fill="x", pady=(0, 10))
+        if workspace:
+            ctk.CTkLabel(
+                frame,
+                text=_("copy.workspace_note", path=workspace),
+                wraplength=380,
+                justify="left",
+                anchor="w",
+            ).pack(fill="x", pady=(0, 14))
+        else:
+            ctk.CTkFrame(frame, height=4, fg_color="transparent").pack(fill="x", pady=(0, 10))
+
+        button_row = ctk.CTkFrame(frame, fg_color="transparent")
+        button_row.pack(fill="x")
+        ctk.CTkButton(
+            button_row,
+            text=_("dialog.cancel"),
+            width=100,
+            fg_color="transparent",
+            border_width=2,
+            border_color="#008F11",
+            text_color="#00FF00",
+            hover_color="#003B00",
+            command=self._finish_cancel,
+        ).pack(side="right", padx=(6, 0))
+        ctk.CTkButton(
+            button_row, text=_("copy.confirm"), width=100, command=self._finish_ok
+        ).pack(side="right")
+        self.bind("<Return>", lambda _e: self._finish_ok())
+        self.bind("<Escape>", lambda _e: self._finish_cancel())
+
+        self.update_idletasks()
+        x = parent.winfo_rootx() + (parent.winfo_width() - self.winfo_width()) // 2
+        y = parent.winfo_rooty() + (parent.winfo_height() - self.winfo_height()) // 2
+        self.geometry(f"+{max(x, 0)}+{max(y, 0)}")
+        self.grab_set()
+
+    def _finish_ok(self) -> None:
+        selected = self._combo.get()
+        for label, tool_id in self._targets:
+            if label == selected:
+                self.result = tool_id
+                break
+        self.destroy()
+
+    def _finish_cancel(self) -> None:
+        self.result = None
+        self.destroy()
+
+
+def ask_copy_target(
+    parent,
+    title: str,
+    prompt: str,
+    workspace: str,
+    targets: list[tuple[str, str]],
+) -> str | None:
+    """Pick the target tool_id for copying; returns None on Cancel/Escape."""
+    if not targets:
+        raise ValueError("no copy targets")
+    dialog = _CopyDialog(parent, title, prompt, workspace, targets)
+    parent.wait_window(dialog)
+    return dialog.result

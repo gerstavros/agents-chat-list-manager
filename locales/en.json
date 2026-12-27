@@ -20,6 +20,7 @@
   "toolbar.refresh": "Refresh",
   "toolbar.delete": "Delete",
   "toolbar.rename": "Rename...",
+  "toolbar.copy_to_other": "Copy to other agent",
   "toolbar.export": "Export...",
   "toolbar.settings": "Settings",
 
@@ -39,6 +40,15 @@
   "rename.prompt": "New title:",
   "error.rename_title": "Rename failed",
   "error.rename_message": "Could not rename the conversation:\n{error}",
+
+  "copy.title": "Copy to other agent",
+  "copy.prompt": "Copy “{title}” to:",
+  "copy.workspace_note": "Workspace folder is preserved: {path}",
+  "copy.confirm": "Copy",
+  "copy.no_targets": "No other agent supports copying conversations.",
+  "error.copy_title": "Copy failed",
+  "error.copy_message": "Could not copy the conversation:\n{error}",
+  "status.copied": "Copied to {tool}: {title}",
 
   "export.dialog_title": "Export conversation",
   "export.success_title": "Export complete",
