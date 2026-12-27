@@ -92,7 +92,10 @@ class ConversationListPanel(ctk.CTkFrame):
         Tooltip(settings_btn, _("toolbar.settings"))
 
         # CustomTkinter has no table widget; keep ttk.Treeview, styled to match.
-        self.tree = ttk.Treeview(self, columns=_COLUMNS, show="headings", selectmode="browse")
+        # A CTkScrollbar (themed, follows appearance switches) drives its yview.
+        table_frame = ctk.CTkFrame(self, fg_color="transparent")
+        table_frame.pack(fill="both", expand=True, padx=8, pady=(0, 8))
+        self.tree = ttk.Treeview(table_frame, columns=_COLUMNS, show="headings", selectmode="browse")
         self.tree.configure(style=TREEVIEW_STYLE)
         apply_ttk_theme(self)
         for col in _COLUMNS:
@@ -103,9 +106,30 @@ class ConversationListPanel(ctk.CTkFrame):
             )
             width = 90 if col in ("tool", "updated", "messages") else 220
             self.tree.column(col, width=width, anchor="w")
-        self.tree.pack(fill="both", expand=True, padx=8, pady=(0, 8))
+        self.tree_scrollbar = ctk.CTkScrollbar(table_frame, command=self.tree.yview)
+        self.tree_scrollbar.pack(side="right", fill="y", padx=(4, 0))
+        self.tree.configure(yscrollcommand=self.tree_scrollbar.set)
+        self.tree.pack(side="left", fill="both", expand=True)
         self.tree.bind("<<TreeviewSelect>>", self._handle_select)
+        # Mouse-wheel scrolling over the table (Windows/macOS + X11 Button-4/5).
+        self.tree.bind("<MouseWheel>", self._on_mousewheel)
+        self.tree.bind("<Button-4>", self._on_mousewheel)
+        self.tree.bind("<Button-5>", self._on_mousewheel)
         self._build_context_menu()
+
+    def _on_mousewheel(self, event):
+        num = getattr(event, "num", None)
+        if num == 4:
+            step = -1
+        elif num == 5:
+            step = 1
+        else:
+            delta = getattr(event, "delta", 0)
+            if delta == 0:
+                return "break"
+            step = -int(delta / 120) if abs(delta) >= 120 else (-1 if delta > 0 else 1)
+        self.tree.yview_scroll(step, "units")
+        return "break"
 
     def _build_context_menu(self) -> None:
         """Right-click menu on the conversation table (Delete / Export; Rename
