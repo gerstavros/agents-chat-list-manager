@@ -101,7 +101,7 @@ class ConversationListPanel(ctk.CTkFrame):
         # A CTkScrollbar (themed, follows appearance switches) drives its yview.
         table_frame = ctk.CTkFrame(self, fg_color="transparent")
         table_frame.pack(fill="both", expand=True, padx=8, pady=(0, 8))
-        self.tree = ttk.Treeview(table_frame, columns=_COLUMNS, show="headings", selectmode="browse")
+        self.tree = ttk.Treeview(table_frame, columns=_COLUMNS, show="headings", selectmode="extended")
         self.tree.configure(style=TREEVIEW_STYLE)
         apply_ttk_theme(self)
         for col in _COLUMNS:
@@ -151,11 +151,14 @@ class ConversationListPanel(ctk.CTkFrame):
         row = self.tree.identify_row(event.y)
         if not row:
             return
-        # Right-click selects the row under the cursor first (standard UX).
-        if row not in self.tree.selection():
+        # Right-click selects the row under the cursor if it is not part of the
+        # current selection (standard UX); a right-click on an already-selected
+        # row keeps a multi-selection intact for Delete.
+        selection = self.tree.selection()
+        if row not in selection:
             self.tree.selection_set(row)
-            self.tree.focus(row)
-            self._on_select(self.get_selected())
+        self.tree.focus(row)
+        self._on_select(self.get_selected())
         self._open_context_menu(event.x_root, event.y_root)
 
     def _open_context_menu(self, x: int, y: int) -> None:
@@ -206,11 +209,28 @@ class ConversationListPanel(ctk.CTkFrame):
             self.tree.focus(created.iid)
             self.tree.see(created.iid)
 
+    def get_selected_metas(self) -> list[ConversationMeta]:
+        return [
+            self._meta_by_iid[iid]
+            for iid in self.tree.selection()
+            if iid in self._meta_by_iid
+        ]
+
     def get_selected(self) -> ConversationMeta | None:
         selection = self.tree.selection()
         if not selection:
             return None
-        return self._meta_by_iid.get(selection[0])
+        focused = self.tree.focus()
+        iid = focused if focused in selection else selection[0]
+        return self._meta_by_iid.get(iid)
+
+    def remove_conversations(self, removed: list[ConversationMeta]) -> None:
+        ids = {meta.iid for meta in removed}
+        self._all = [conv for conv in self._all if conv.iid not in ids]
+        self._apply_filters()
+
+    def conversation_count(self) -> int:
+        return len(self._all)
 
     def get_conversation(self, iid: str) -> ConversationMeta | None:
         for conv in self._all:
@@ -259,10 +279,8 @@ class ConversationListPanel(ctk.CTkFrame):
         keyfunc = key_funcs.get(self._sort_col, key_funcs["updated"])
         items = sorted(self._filtered, key=keyfunc, reverse=self._sort_desc)
 
-        selected_iid = None
-        selection = self.tree.selection()
-        if selection:
-            selected_iid = selection[0]
+        selected_iids = tuple(self.tree.selection())
+        focused_iid = self.tree.focus()
 
         self.tree.delete(*self.tree.get_children())
         self._meta_by_iid.clear()
@@ -275,8 +293,10 @@ class ConversationListPanel(ctk.CTkFrame):
             )
             self._meta_by_iid[conv.iid] = conv
 
-        if selected_iid and selected_iid in self._meta_by_iid:
-            self.tree.selection_set(selected_iid)
+        keep = [iid for iid in selected_iids if iid in self._meta_by_iid]
+        if keep:
+            self.tree.selection_set(*keep)
+            self.tree.focus(focused_iid if focused_iid in keep else keep[0])
 
     def _sort_by(self, col: str) -> None:
         if self._sort_col == col:
@@ -290,9 +310,9 @@ class ConversationListPanel(ctk.CTkFrame):
         self._on_select(self.get_selected())
 
     def _handle_delete(self) -> None:
-        meta = self.get_selected()
-        if meta is not None:
-            self._on_delete(meta)
+        metas = self.get_selected_metas()
+        if metas:
+            self._on_delete(metas)
 
     def _handle_export(self) -> None:
         meta = self.get_selected()

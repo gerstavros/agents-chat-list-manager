@@ -128,22 +128,46 @@ class MainWindow:
         messages = self.service.load(meta)
         self._queue.put(("messages", (meta, messages)))
 
-    def on_delete_request(self, meta: ConversationMeta) -> None:
-        if not ask_yes_no(
-            self.root,
-            _("confirm.delete_title"),
-            _("confirm.delete_message", title=meta.title),
-        ):
+    def on_delete_request(self, metas: list[ConversationMeta]) -> None:
+        if not metas:
             return
-        try:
-            self.service.delete(meta)
-        except OSError as exc:
-            show_error(
-                self.root, _("error.delete_title"), _("error.delete_message", error=str(exc))
+        if len(metas) == 1:
+            if not ask_yes_no(
+                self.root,
+                _("confirm.delete_title"),
+                _("confirm.delete_message", title=metas[0].title),
+            ):
+                return
+        else:
+            lines = [f"• {meta.title[:100]}" for meta in metas[:10]]
+            if len(metas) > 10:
+                lines.append(f"… +{len(metas) - 10}")
+            if not ask_yes_no(
+                self.root,
+                _("confirm.delete_multiple_title"),
+                _("confirm.delete_multiple_message", count=len(metas), titles="\n".join(lines)),
+            ):
+                return
+        deleted: list[ConversationMeta] = []
+        errors: list[tuple[ConversationMeta, OSError]] = []
+        for meta in metas:
+            try:
+                self.service.delete(meta)
+            except OSError as exc:
+                errors.append((meta, exc))
+            else:
+                deleted.append(meta)
+        if deleted:
+            self.list_panel.remove_conversations(deleted)
+            self.transcript_panel.clear()
+            self.status_label.configure(
+                text=_("status.loaded", count=self.list_panel.conversation_count())
             )
-            return
-        self.transcript_panel.clear()
-        self.refresh()
+        if errors:
+            details = "\n".join(f"{meta.title}: {exc}" for meta, exc in errors)
+            show_error(
+                self.root, _("error.delete_title"), _("error.delete_message", error=details)
+            )
 
     def _supports_rename(self, meta: ConversationMeta) -> bool:
         return self.service.supports_rename(meta)

@@ -33,6 +33,8 @@
 
   "confirm.delete_title": "Delete conversation",
   "confirm.delete_message": "Delete this conversation permanently? This cannot be undone.\n\nTitle: {title}",
+  "confirm.delete_multiple_title": "Delete conversations",
+  "confirm.delete_multiple_message": "Delete {count} conversations permanently? This cannot be undone.\n\n{titles}",
   "error.delete_title": "Delete failed",
   "error.delete_message": "Could not delete the conversation:\n{error}",
 
