@@ -56,6 +56,9 @@
   "status.copied": "Copied to {tool}: {title}",
   "status.copied_multiple": "Copied {count} conversation(s) to {tool}",
 
+  "error.open_title": "Open failed",
+  "error.open_message": "Could not open the conversation in its agent:\n{error}",
+
   "export.dialog_title": "Export conversation",
   "export.directory_dialog_title": "Choose folder for exported conversations",
   "export.success_title": "Export complete",

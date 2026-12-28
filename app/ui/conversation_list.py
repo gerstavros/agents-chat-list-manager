@@ -19,7 +19,7 @@ _COLUMNS = ("tool", "project", "title", "updated", "messages")
 class ConversationListPanel(ctk.CTkFrame):
     def __init__(
         self, parent, on_select, on_delete, on_export, on_refresh, on_settings,
-        on_rename, supports_rename, on_copy,
+        on_rename, supports_rename, on_copy, on_open,
     ):
         super().__init__(parent)
         self._on_select = on_select
@@ -30,6 +30,7 @@ class ConversationListPanel(ctk.CTkFrame):
         self._on_rename = on_rename
         self._supports_rename = supports_rename
         self._on_copy = on_copy
+        self._on_open = on_open
 
         self._all: list[ConversationMeta] = []
         self._filtered: list[ConversationMeta] = []
@@ -117,6 +118,7 @@ class ConversationListPanel(ctk.CTkFrame):
         self.tree.configure(yscrollcommand=self.tree_scrollbar.set)
         self.tree.pack(side="left", fill="both", expand=True)
         self.tree.bind("<<TreeviewSelect>>", self._handle_select)
+        self.tree.bind("<Double-1>", self._on_double_click)
         self.tree.bind("<F2>", lambda _e: self._handle_rename())
         # Mouse-wheel scrolling over the table (Windows/macOS + X11 Button-4/5).
         self.tree.bind("<MouseWheel>", self._on_mousewheel)
@@ -137,6 +139,16 @@ class ConversationListPanel(ctk.CTkFrame):
             step = -int(delta / 120) if abs(delta) >= 120 else (-1 if delta > 0 else 1)
         self.tree.yview_scroll(step, "units")
         return "break"
+
+    def _on_double_click(self, event) -> None:
+        row = self.tree.identify_row(event.y)
+        if not row:
+            return
+        if self.tree.identify_region(event.x, event.y) not in ("cell", "tree"):
+            return
+        meta = self._meta_by_iid.get(row)
+        if meta is not None:
+            self._on_open(meta)
 
     def _build_context_menu(self) -> None:
         """Right-click menu on the conversation table (Rename / Delete / Export).

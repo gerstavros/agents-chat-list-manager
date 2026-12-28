@@ -11,6 +11,7 @@ import customtkinter as ctk
 from .. import i18n
 from ..config import AppConfig
 from ..export import export_conversation
+from ..launcher import open_conversation
 from .dialogs import ask_copy_target, ask_text, ask_yes_no, show_error, show_info
 from ..i18n import _
 from ..models import ConversationMeta
@@ -55,6 +56,7 @@ class MainWindow:
             on_rename=self.on_rename_request,
             supports_rename=self._supports_rename,
             on_copy=self.on_copy_request,
+            on_open=self.on_open_request,
         )
         self.transcript_panel = TranscriptViewPanel(paned)
         paned.add(self.list_panel, weight=1)
@@ -171,6 +173,14 @@ class MainWindow:
 
     def _supports_rename(self, meta: ConversationMeta) -> bool:
         return self.service.supports_rename(meta)
+
+    def on_open_request(self, meta: ConversationMeta) -> None:
+        try:
+            open_conversation(meta)
+        except (OSError, ValueError) as exc:
+            show_error(
+                self.root, _("error.open_title"), _("error.open_message", error=str(exc))
+            )
 
     def on_rename_request(self, metas: list[ConversationMeta]) -> None:
         if not metas:
