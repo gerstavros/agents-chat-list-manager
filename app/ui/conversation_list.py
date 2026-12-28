@@ -165,8 +165,8 @@ class ConversationListPanel(ctk.CTkFrame):
         if self._context_menu is not None:
             self._context_menu.close()
         items = []
-        meta = self.get_selected()
-        if meta is not None and self._supports_rename(meta):
+        metas = self.get_selected_metas()
+        if metas and all(self._supports_rename(meta) for meta in metas):
             items.append((_("toolbar.rename"), self._handle_rename))
         items.append((_("toolbar.copy_to_other"), self._handle_copy))
         items.extend(
@@ -190,24 +190,36 @@ class ConversationListPanel(ctk.CTkFrame):
         self._apply_filters()
 
     def update_conversation(self, updated: ConversationMeta) -> None:
-        """Replace one conversation's metadata in-place and re-render at once.
+        """Replace one conversation's metadata in-place and re-render at once."""
+        self.update_conversations([updated])
 
-        Used after a local edit (rename) so the row reflects the new title
+    def update_conversations(self, updated_list: list[ConversationMeta]) -> None:
+        """Replace several conversations' metadata in-place and re-render once.
+
+        Used after local edits (rename) so rows reflect the new titles
         immediately, without waiting for a full background rescan of every
         adapter (which can take several seconds on large histories).
         """
-        self._all = [updated if c.iid == updated.iid else c for c in self._all]
+        by_iid = {conv.iid: conv for conv in updated_list}
+        self._all = [by_iid.get(c.iid, c) for c in self._all]
         self._apply_filters()
 
     def add_conversation(self, created: ConversationMeta) -> None:
-        """Append a newly-created conversation (e.g. after a copy) immediately."""
-        self._all = [c for c in self._all if c.iid != created.iid]
-        self._all.append(created)
+        self.add_conversations([created])
+
+    def add_conversations(self, created_list: list[ConversationMeta]) -> None:
+        """Append newly-created conversations (e.g. after a copy) immediately."""
+        if not created_list:
+            return
+        new_ids = {conv.iid for conv in created_list}
+        self._all = [c for c in self._all if c.iid not in new_ids]
+        self._all.extend(created_list)
         self._apply_filters()
-        if created.iid in self._meta_by_iid:
-            self.tree.selection_set(created.iid)
-            self.tree.focus(created.iid)
-            self.tree.see(created.iid)
+        last = created_list[-1]
+        if last.iid in self._meta_by_iid:
+            self.tree.selection_set(last.iid)
+            self.tree.focus(last.iid)
+            self.tree.see(last.iid)
 
     def get_selected_metas(self) -> list[ConversationMeta]:
         return [
@@ -315,16 +327,16 @@ class ConversationListPanel(ctk.CTkFrame):
             self._on_delete(metas)
 
     def _handle_export(self) -> None:
-        meta = self.get_selected()
-        if meta is not None:
-            self._on_export(meta)
+        metas = self.get_selected_metas()
+        if metas:
+            self._on_export(metas)
 
     def _handle_rename(self) -> None:
-        meta = self.get_selected()
-        if meta is not None and self._supports_rename(meta):
-            self._on_rename(meta)
+        metas = self.get_selected_metas()
+        if metas and all(self._supports_rename(meta) for meta in metas):
+            self._on_rename(metas)
 
     def _handle_copy(self) -> None:
-        meta = self.get_selected()
-        if meta is not None:
-            self._on_copy(meta)
+        metas = self.get_selected_metas()
+        if metas:
+            self._on_copy(metas)

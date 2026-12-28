@@ -162,7 +162,7 @@ class _CopyDialog(ctk.CTkToplevel):
         parent,
         title: str,
         prompt: str,
-        workspace: str,
+        workspace_note: str,
         targets: list[tuple[str, str]],
     ):
         super().__init__(parent)
@@ -188,10 +188,10 @@ class _CopyDialog(ctk.CTkToplevel):
         )
         self._combo.set(targets[0][0])
         self._combo.pack(fill="x", pady=(0, 10))
-        if workspace:
+        if workspace_note:
             ctk.CTkLabel(
                 frame,
-                text=_("copy.workspace_note", path=workspace),
+                text=workspace_note,
                 wraplength=380,
                 justify="left",
                 anchor="w",
@@ -241,12 +241,12 @@ def ask_copy_target(
     parent,
     title: str,
     prompt: str,
-    workspace: str,
+    workspace_note: str,
     targets: list[tuple[str, str]],
 ) -> str | None:
     """Pick the target tool_id for copying; returns None on Cancel/Escape."""
     if not targets:
         raise ValueError("no copy targets")
-    dialog = _CopyDialog(parent, title, prompt, workspace, targets)
+    dialog = _CopyDialog(parent, title, prompt, workspace_note, targets)
     parent.wait_window(dialog)
     return dialog.result

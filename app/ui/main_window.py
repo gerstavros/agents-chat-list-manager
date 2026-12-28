@@ -172,83 +172,170 @@ class MainWindow:
     def _supports_rename(self, meta: ConversationMeta) -> bool:
         return self.service.supports_rename(meta)
 
-    def on_rename_request(self, meta: ConversationMeta) -> None:
-        new_title = ask_text(
-            self.root, _("rename.title"), _("rename.prompt"), initial=meta.title
-        )
+    def on_rename_request(self, metas: list[ConversationMeta]) -> None:
+        if not metas:
+            return
+        if len(metas) == 1:
+            prompt = _("rename.prompt")
+            initial = metas[0].title
+        else:
+            prompt = _("rename.prompt_multiple", count=len(metas))
+            initial = ""
+        new_title = ask_text(self.root, _("rename.title"), prompt, initial=initial)
         if new_title is None:
             return
         new_title = new_title.strip()
-        if not new_title or new_title == meta.title:
+        if not new_title:
             return
-        try:
-            updated = self.service.rename(meta, new_title)
-        except (OSError, ValueError) as exc:
+        updated_list: list[ConversationMeta] = []
+        errors: list[tuple[ConversationMeta, Exception]] = []
+        for meta in metas:
+            if new_title == meta.title:
+                continue
+            try:
+                updated_list.append(self.service.rename(meta, new_title))
+            except (OSError, ValueError) as exc:
+                errors.append((meta, exc))
+        if updated_list:
+            # Only titles changed: patch the list rows and transcript header
+            # immediately instead of triggering a slow full rescan (and reload).
+            self.list_panel.update_conversations(updated_list)
+            for updated in updated_list:
+                self.transcript_panel.update_title(updated)
+        if errors:
+            details = "\n".join(f"{meta.title}: {exc}" for meta, exc in errors)
             show_error(
-                self.root, _("error.rename_title"), _("error.rename_message", error=str(exc))
+                self.root,
+                _("error.rename_title"),
+                _("error.rename_message", error=details),
             )
-            return
-        # Only the title changed: patch the list row and transcript header
-        # immediately instead of triggering a slow full rescan (and reload).
-        self.list_panel.update_conversation(updated)
-        self.transcript_panel.update_title(updated)
 
-    def on_copy_request(self, meta: ConversationMeta) -> None:
+    def on_copy_request(self, metas: list[ConversationMeta]) -> None:
+        if not metas:
+            return
         targets: list[tuple[str, str]] = []
         for adapter in self.service.import_targets():
-            if adapter.tool_id == meta.tool_id:
+            if all(meta.tool_id == adapter.tool_id for meta in metas):
                 continue
             targets.append((_(adapter.display_name_key), adapter.tool_id))
         if not targets:
             show_error(self.root, _("error.copy_title"), _("copy.no_targets"))
             return
+        if len(metas) == 1:
+            prompt = _("copy.prompt", title=metas[0].title)
+        else:
+            prompt = _("copy.prompt_multiple", count=len(metas))
+        project_paths = {meta.project_path for meta in metas}
+        if len(project_paths) == 1 and next(iter(project_paths)):
+            note = _("copy.workspace_note", path=next(iter(project_paths)))
+        else:
+            note = _("copy.workspace_note_multiple")
         target_tool = ask_copy_target(
-            self.root,
-            _("copy.title"),
-            _("copy.prompt", title=meta.title),
-            meta.project_path,
-            targets,
+            self.root, _("copy.title"), prompt, note, targets
         )
         if target_tool is None:
             return
-        try:
-            created = self.service.convert(meta, target_tool)
-        except (OSError, ValueError) as exc:
-            show_error(
-                self.root, _("error.copy_title"), _("error.copy_message", error=str(exc))
-            )
-            return
+        created: list[ConversationMeta] = []
+        errors: list[tuple[ConversationMeta, Exception]] = []
+        for meta in metas:
+            if meta.tool_id == target_tool:
+                continue
+            try:
+                created.append(self.service.convert(meta, target_tool))
+            except (OSError, ValueError) as exc:
+                errors.append((meta, exc))
         target_label = next(label for label, tool_id in targets if tool_id == target_tool)
-        self.list_panel.add_conversation(created)
-        self.on_select(created)
-        self.status_label.configure(
-            text=_("status.copied", tool=target_label, title=created.title)
+        if created:
+            self.list_panel.add_conversations(created)
+            self.on_select(created[-1])
+            if len(created) == 1:
+                self.status_label.configure(
+                    text=_("status.copied", tool=target_label, title=created[0].title)
+                )
+            else:
+                self.status_label.configure(
+                    text=_("status.copied_multiple", count=len(created), tool=target_label)
+                )
+        if errors:
+            details = "\n".join(f"{meta.title}: {exc}" for meta, exc in errors)
+            show_error(
+                self.root, _("error.copy_title"), _("error.copy_message", error=details)
+            )
+
+    @staticmethod
+    def _safe_export_name(title: str) -> str:
+        return (
+            "".join(c if c.isalnum() or c in " -_" else "_" for c in title)[:40].strip()
+            or "conversation"
         )
 
-    def on_export_request(self, meta: ConversationMeta) -> None:
-        messages = self.service.load(meta)
-        safe_title = "".join(c if c.isalnum() or c in " -_" else "_" for c in meta.title)[:40].strip() or "conversation"
-        path_str = filedialog.asksaveasfilename(
-            parent=self.root,
-            title=_("export.dialog_title"),
-            defaultextension=".md",
-            filetypes=[(_("export.filetype_markdown"), "*.md"), (_("export.filetype_text"), "*.txt")],
-            initialfile=f"{safe_title}.md",
-        )
-        if not path_str:
+    @staticmethod
+    def _unique_export_path(directory: Path, stem: str, suffix: str = ".md") -> Path:
+        candidate = directory / f"{stem}{suffix}"
+        counter = 2
+        while candidate.exists():
+            candidate = directory / f"{stem}-{counter}{suffix}"
+            counter += 1
+        return candidate
+
+    def on_export_request(self, metas: list[ConversationMeta]) -> None:
+        if not metas:
             return
-        path = Path(path_str)
-        fmt = "markdown" if path.suffix.lower() == ".md" else "text"
-        try:
-            export_conversation(meta, messages, path, fmt)
-        except OSError as exc:
-            show_error(
-                self.root, _("error.export_title"), _("error.export_message", error=str(exc))
+        jobs: list[tuple[ConversationMeta, Path, str]] = []
+        if len(metas) == 1:
+            meta = metas[0]
+            path_str = filedialog.asksaveasfilename(
+                parent=self.root,
+                title=_("export.dialog_title"),
+                defaultextension=".md",
+                filetypes=[(_("export.filetype_markdown"), "*.md"), (_("export.filetype_text"), "*.txt")],
+                initialfile=f"{self._safe_export_name(meta.title)}.md",
             )
-            return
-        show_info(
-            self.root, _("export.success_title"), _("export.success_message", path=str(path))
-        )
+            if not path_str:
+                return
+            path = Path(path_str)
+            fmt = "markdown" if path.suffix.lower() == ".md" else "text"
+            jobs.append((meta, path, fmt))
+        else:
+            dir_str = filedialog.askdirectory(
+                parent=self.root, title=_("export.directory_dialog_title")
+            )
+            if not dir_str:
+                return
+            directory = Path(dir_str)
+            for meta in metas:
+                path = self._unique_export_path(
+                    directory, self._safe_export_name(meta.title), ".md"
+                )
+                jobs.append((meta, path, "markdown"))
+        exported: list[Path] = []
+        errors: list[tuple[ConversationMeta, OSError]] = []
+        for meta, path, fmt in jobs:
+            try:
+                messages = self.service.load(meta)
+                export_conversation(meta, messages, path, fmt)
+            except OSError as exc:
+                errors.append((meta, exc))
+            else:
+                exported.append(path)
+        if errors:
+            details = "\n".join(f"{meta.title}: {exc}" for meta, exc in errors)
+            show_error(
+                self.root, _("error.export_title"), _("error.export_message", error=details)
+            )
+        if exported:
+            if len(exported) == 1:
+                show_info(
+                    self.root,
+                    _("export.success_title"),
+                    _("export.success_message", path=str(exported[0])),
+                )
+            else:
+                show_info(
+                    self.root,
+                    _("export.success_multiple_title"),
+                    _("export.success_multiple_message", count=len(exported), path=str(exported[0].parent)),
+                )
 
     def open_settings(self) -> None:
         SettingsDialog(self.root, self.config, on_save=self._on_settings_saved)
