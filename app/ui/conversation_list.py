@@ -88,14 +88,6 @@ class ConversationListPanel(ctk.CTkFrame):
         delete_btn.pack(side="left", padx=4)
         Tooltip(delete_btn, _("toolbar.delete"))
 
-        self.copy_btn = ctk.CTkButton(
-            toolbar,
-            text=_("toolbar.copy_to_other"),
-            width=140,
-            command=self._handle_copy,
-        )
-        self.copy_btn.pack(side="left", padx=4)
-
         ctk.CTkButton(toolbar, text=_("toolbar.export"), width=90, command=self._handle_export).pack(
             side="left", padx=4
         )
