@@ -74,6 +74,15 @@ matching container) — same caveat as the CLI sibling.
   untouched. Supported targets: Claude Code, Codex, Qwen Code, codewhale-tui,
   opencode (v1/v2), Zed. Phase 1 is a textual copy: roles, message order and
   text are preserved; tool calls/thinking markers are carried as plain text.
+- Multi-select (`Ctrl`/`Shift` + click): right-click actions (Rename, Copy to
+  other agent, Delete, Export) apply to **all selected** rows — Copy uses one
+  target for the batch, Export asks for a folder and writes one `.md` per
+  conversation, Rename sets the same title on all selected.
+- Open a conversation in its owning agent: **double-click** a row to launch
+  the matching agent in a new terminal window (in the conversation's
+  workspace folder) resuming that session (`claude --resume`, `codex resume`,
+  `qwen --resume`, `codewhale resume`, `opencode --session`), or open a Zed
+  thread via `zed://agent/thread/<id>`.
 - Delete conversations (with confirmation) — select one or several rows
   (`Ctrl`/`Shift` + click) and use the Delete button or context menu; removes
   the underlying file(s).
