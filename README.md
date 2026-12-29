@@ -82,7 +82,11 @@ matching container) — same caveat as the CLI sibling.
   the matching agent in a new terminal window (in the conversation's
   workspace folder) resuming that session (`claude --resume`, `codex resume`,
   `qwen --resume`, `codewhale resume`, `opencode --session`), or open a Zed
-  thread via `zed://agent/thread/<id>`.
+  thread via `zed://agent/thread/<id>`. On Linux it honors `$TERMINAL`, the
+  KDE/GNOME/MATE default-terminal settings, `x-terminal-emulator` and a broad
+  fallback list (ptyxis, kgx, gnome-terminal, konsole, xfce4-terminal,
+  mate-terminal, tilix, terminator, qterminal, lxterminal, alacritty, kitty,
+  wezterm, foot, urxvt, st, sakura, terminology, xterm).
 - Delete conversations (with confirmation) — select one or several rows
   (`Ctrl`/`Shift` + click) and use the Delete button or context menu; removes
   the underlying file(s).
