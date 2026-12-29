@@ -73,6 +73,12 @@ class TranscriptViewPanel(ctk.CTkFrame):
         self._messages = messages
         self.status_label.configure(text=meta.title)
         self._render()
+        self._scroll_to_bottom()
+
+    def _scroll_to_bottom(self) -> None:
+        """Show the most recent part of the conversation after loading it."""
+        self.text.see("end")
+        self.text.yview_moveto(1.0)
 
     def update_title(self, meta: ConversationMeta) -> None:
         """Refresh the header when the displayed conversation is renamed."""
