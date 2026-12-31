@@ -1,0 +1,29 @@
+# Maintainer: GerStavros <noreply@gerstavros.com>
+pkgname=agents-chat-list-manager-bin
+pkgver=@PKGVER@
+pkgrel=1
+pkgdesc="AI Agents Chat List Manager - desktop GUI for AI coding agent conversations"
+arch=('x86_64')
+url="https://github.com/gerstavros/agents-chat-list-manager"
+license=('custom')
+depends=('zstd')
+provides=('agents-chat-list-manager')
+conflicts=('agents-chat-list-manager')
+options=('!strip')
+source_x86_64=("@SOURCE_URL@")
+sha256sums_x86_64=('@SHA256@')
+
+package() {
+    install -Dm755 "${srcdir}/agentchatmanager" "${pkgdir}/usr/bin/agentchatmanager"
+    install -d "${pkgdir}/usr/share/applications"
+    cat > "${pkgdir}/usr/share/applications/agents-chat-list-manager.desktop" <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=AI Agents Chat List Manager
+Comment=Browse, search, rename, copy and export AI coding agent conversations
+Exec=agentchatmanager
+Icon=utilities-terminal
+Terminal=false
+Categories=Development;Utility;
+DESKTOP
+}
