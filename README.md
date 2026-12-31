@@ -1,4 +1,4 @@
-# Agents Chat List Manager
+# AI Agents Chat List Manager
 
 A cross-platform (Only linux version is currently tested) desktop app (Python + Tkinter) that lists, searches, views, exports, and deletes conversation history from multiple AI coding CLI tools in one place:
 
