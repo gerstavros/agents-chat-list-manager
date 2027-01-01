@@ -10,6 +10,7 @@ BIN="agentchatmanager"
 REPO="agents-chat-list-manager"
 BIN_SRC="dist/${BIN}"
 DESKTOP="packaging/linux/${PKG}.desktop"
+ICON_SRC="app/ui/logo.png"
 if [ ! -x "$BIN_SRC" ]; then
     echo "error: missing $BIN_SRC (run ./build.sh first)" >&2
     exit 1
@@ -18,6 +19,7 @@ OUT="dist/packages"
 rm -rf "$OUT"
 mkdir -p "$OUT"
 SHA256="$(sha256sum "$BIN_SRC" | awk '{print $1}')"
+ICON_SHA256="$(sha256sum "$ICON_SRC" | awk '{print $1}')"
 SOURCE_URL="https://github.com/gerstavros/${REPO}/releases/download/v${VERSION}/${BIN}"
 
 # ---- .deb ----
@@ -25,6 +27,7 @@ DEB_DIR="$(mktemp -d)"
 trap 'rm -rf "$DEB_DIR" "${RPM_TOP:-}"' EXIT
 install -Dm755 "$BIN_SRC" "$DEB_DIR/usr/bin/${BIN}"
 install -Dm644 "$DESKTOP" "$DEB_DIR/usr/share/applications/${PKG}.desktop"
+install -Dm644 "$ICON_SRC" "$DEB_DIR/usr/share/icons/hicolor/512x512/apps/${PKG}.png"
 mkdir -p "$DEB_DIR/DEBIAN"
 cat > "$DEB_DIR/DEBIAN/control" <<EOF
 Package: ${PKG}
@@ -59,12 +62,14 @@ Requires: glibc, libX11, libXext, libXft, fontconfig, zstd
 %description
 AI Agents Chat List Manager - desktop GUI to browse, search, view, rename, copy, delete and export conversations from Claude Code, Codex, Qwen Code, codewhale-tui, opencode and Zed.
 %install
-mkdir -p %{buildroot}/usr/bin %{buildroot}/usr/share/applications
+mkdir -p %{buildroot}/usr/bin %{buildroot}/usr/share/applications %{buildroot}/usr/share/icons/hicolor/512x512/apps
 install -m 755 ${PWD}/${BIN_SRC} %{buildroot}/usr/bin/${BIN}
 install -m 644 ${PWD}/${DESKTOP} %{buildroot}/usr/share/applications/${PKG}.desktop
+install -m 644 ${PWD}/${ICON_SRC} %{buildroot}/usr/share/icons/hicolor/512x512/apps/${PKG}.png
 %files
 /usr/bin/${BIN}
 /usr/share/applications/${PKG}.desktop
+/usr/share/icons/hicolor/512x512/apps/${PKG}.png
 EOF
 rpmbuild --define "_topdir $RPM_TOP" -bb "$SPEC" >/dev/null
 cp "$RPM_TOP/RPMS/x86_64/${PKG}-${VERSION}-1.x86_64.rpm" "$OUT/"
@@ -78,7 +83,9 @@ bash packaging/linux/build_arch_pkg.sh "$VERSION" "$BIN_SRC"
 sed -e "s|@PKGVER@|${VERSION}|g" \
     -e "s|@SOURCE_URL@|${SOURCE_URL}|g" \
     -e "s|@SHA256@|${SHA256}|g" \
+    -e "s|@ICON_SHA256@|${ICON_SHA256}|g" \
     packaging/linux/PKGBUILD.aur.in > "$OUT/PKGBUILD"
+cp "$ICON_SRC" "$OUT/agents-chat-list-manager.png"
 cat > "$OUT/.SRCINFO" <<EOF
 pkgbase = ${PKG}-bin
 	pkgdesc = AI Agents Chat List Manager - desktop GUI for AI coding agent conversations
@@ -92,11 +99,13 @@ pkgbase = ${PKG}-bin
 	conflicts = ${PKG}
 	options = !strip
 	source_x86_64 = ${SOURCE_URL}
+	source_x86_64 = agents-chat-list-manager.png
 	sha256sums_x86_64 = ${SHA256}
+	sha256sums_x86_64 = ${ICON_SHA256}
 
 pkgname = ${PKG}-bin
 EOF
-tar -czf "$OUT/${PKG}-bin-${VERSION}.aur.tar.gz" -C "$OUT" PKGBUILD .SRCINFO
-rm -f "$OUT/PKGBUILD" "$OUT/.SRCINFO"
+tar -czf "$OUT/${PKG}-bin-${VERSION}.aur.tar.gz" -C "$OUT" PKGBUILD .SRCINFO agents-chat-list-manager.png
+rm -f "$OUT/PKGBUILD" "$OUT/.SRCINFO" "$OUT/agents-chat-list-manager.png"
 echo "Packages built in $OUT:"
 ls -lh "$OUT"

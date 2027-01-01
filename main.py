@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import tkinter as tk
 from pathlib import Path
 
 import customtkinter as ctk
@@ -32,6 +33,14 @@ def main() -> None:
     ctk.set_default_color_theme(str(theme_path))
 
     root = ctk.CTk()
+    icon_path = Path(__file__).resolve().parent / "app" / "ui" / "logo.png"
+    if icon_path.exists():
+        try:
+            icon_image = tk.PhotoImage(file=str(icon_path))
+            root.iconphoto(True, icon_image)
+            root._app_icon = icon_image  # keep a reference; Tk won't own it otherwise
+        except tk.TclError:
+            logger.warning("Could not load app icon from %s", icon_path, exc_info=True)
     MainWindow(root, config)
     root.mainloop()
 

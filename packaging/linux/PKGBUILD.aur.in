@@ -10,11 +10,12 @@ depends=('zstd')
 provides=('agents-chat-list-manager')
 conflicts=('agents-chat-list-manager')
 options=('!strip')
-source_x86_64=("@SOURCE_URL@")
-sha256sums_x86_64=('@SHA256@')
+source_x86_64=("@SOURCE_URL@" "agents-chat-list-manager.png")
+sha256sums_x86_64=('@SHA256@' '@ICON_SHA256@')
 
 package() {
     install -Dm755 "${srcdir}/agentchatmanager" "${pkgdir}/usr/bin/agentchatmanager"
+    install -Dm644 "${srcdir}/agents-chat-list-manager.png" "${pkgdir}/usr/share/icons/hicolor/512x512/apps/agents-chat-list-manager.png"
     install -d "${pkgdir}/usr/share/applications"
     cat > "${pkgdir}/usr/share/applications/agents-chat-list-manager.desktop" <<'DESKTOP'
 [Desktop Entry]
@@ -22,7 +23,7 @@ Type=Application
 Name=AI Agents Chat List Manager
 Comment=Browse, search, rename, copy and export AI coding agent conversations
 Exec=agentchatmanager
-Icon=utilities-terminal
+Icon=agents-chat-list-manager
 Terminal=false
 Categories=Development;Utility;
 DESKTOP

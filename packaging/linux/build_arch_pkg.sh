@@ -15,6 +15,7 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 cp "$BIN_SRC" "$WORK/$BIN"
 cp "packaging/linux/$DESKTOP" "$WORK/$DESKTOP"
+cp "app/ui/logo.png" "$WORK/agents-chat-list-manager.png"
 cat > "$WORK/PKGBUILD" <<EOF
 pkgname=${PKG}-bin
 pkgver=${VERSION}
@@ -27,12 +28,13 @@ depends=('zstd')
 provides=('${PKG}')
 conflicts=('${PKG}')
 options=('!strip')
-source_x86_64=('${BIN}' '${DESKTOP}')
-sha256sums_x86_64=('SKIP' 'SKIP')
+source_x86_64=('${BIN}' '${DESKTOP}' 'agents-chat-list-manager.png')
+sha256sums_x86_64=('SKIP' 'SKIP' 'SKIP')
 
 package() {
     install -Dm755 "\${srcdir}/${BIN}" "\${pkgdir}/usr/bin/${BIN}"
     install -Dm644 "\${srcdir}/${DESKTOP}" "\${pkgdir}/usr/share/applications/${PKG}.desktop"
+    install -Dm644 "\${srcdir}/agents-chat-list-manager.png" "\${pkgdir}/usr/share/icons/hicolor/512x512/apps/${PKG}.png"
 }
 EOF
 
