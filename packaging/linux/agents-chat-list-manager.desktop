@@ -5,4 +5,4 @@ Comment=Browse, search, rename, copy and export AI coding agent conversations
 Exec=agentchatmanager
 Icon=agents-chat-list-manager
 Terminal=false
-Categories=Development;Utility;
+Categories=Development;

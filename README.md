@@ -136,3 +136,8 @@ prefix (it skips itself in a standalone clone). To fix drift, run
 Only English (`locales/en.json`) ships today. Adding a language is a drop-in file:
 copy `locales/en.json` to `locales/xx.json` and translate the values — it appears
 automatically in the Settings language picker.
+
+## License
+
+Licensed under the GNU General Public License v3.0 or later
+(`GPL-3.0-or-later`). See [LICENSE](LICENSE) for the full license text.

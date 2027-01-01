@@ -1,21 +1,24 @@
-# Maintainer: GerStavros <noreply@gerstavros.com>
+# Maintainer: GerStavros <contact@gerstavros.com>
 pkgname=agents-chat-list-manager-bin
 pkgver=@PKGVER@
 pkgrel=1
-pkgdesc="AI Agents Chat List Manager - desktop GUI for AI coding agent conversations"
+pkgdesc="Desktop GUI to browse, search, rename and export AI coding agent conversations"
 arch=('x86_64')
 url="https://github.com/gerstavros/agents-chat-list-manager"
-license=('custom')
-depends=('zstd')
+license=('GPL-3.0-or-later')
+depends=('hicolor-icon-theme' 'zstd')
 provides=('agents-chat-list-manager')
 conflicts=('agents-chat-list-manager')
 options=('!strip')
-source_x86_64=("@SOURCE_URL@" "agents-chat-list-manager.png")
-sha256sums_x86_64=('@SHA256@' '@ICON_SHA256@')
+source_x86_64=("agentchatmanager-${pkgver}::@SOURCE_URL@"
+               "agents-chat-list-manager.png"
+               "GPL-3.0-or-later.txt")
+sha256sums_x86_64=('@SHA256@' '@ICON_SHA256@' '@LICENSE_SHA256@')
 
 package() {
-    install -Dm755 "${srcdir}/agentchatmanager" "${pkgdir}/usr/bin/agentchatmanager"
+    install -Dm755 "${srcdir}/agentchatmanager-${pkgver}" "${pkgdir}/usr/bin/agentchatmanager"
     install -Dm644 "${srcdir}/agents-chat-list-manager.png" "${pkgdir}/usr/share/icons/hicolor/512x512/apps/agents-chat-list-manager.png"
+    install -Dm644 "${srcdir}/GPL-3.0-or-later.txt" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
     install -d "${pkgdir}/usr/share/applications"
     cat > "${pkgdir}/usr/share/applications/agents-chat-list-manager.desktop" <<'DESKTOP'
 [Desktop Entry]
@@ -25,6 +28,6 @@ Comment=Browse, search, rename, copy and export AI coding agent conversations
 Exec=agentchatmanager
 Icon=agents-chat-list-manager
 Terminal=false
-Categories=Development;Utility;
+Categories=Development;
 DESKTOP
 }

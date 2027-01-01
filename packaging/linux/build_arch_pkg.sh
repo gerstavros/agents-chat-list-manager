@@ -16,25 +16,27 @@ trap 'rm -rf "$WORK"' EXIT
 cp "$BIN_SRC" "$WORK/$BIN"
 cp "packaging/linux/$DESKTOP" "$WORK/$DESKTOP"
 cp "app/ui/logo.png" "$WORK/agents-chat-list-manager.png"
+cp "LICENSE" "$WORK/LICENSE"
 cat > "$WORK/PKGBUILD" <<EOF
 pkgname=${PKG}-bin
 pkgver=${VERSION}
 pkgrel=1
-pkgdesc="AI Agents Chat List Manager - desktop GUI for AI coding agent conversations"
+pkgdesc="Desktop GUI to browse, search, rename and export AI coding agent conversations"
 arch=('x86_64')
 url="https://github.com/gerstavros/${PKG}"
-license=('custom')
-depends=('zstd')
+license=('GPL-3.0-or-later')
+depends=('hicolor-icon-theme' 'zstd')
 provides=('${PKG}')
 conflicts=('${PKG}')
 options=('!strip')
-source_x86_64=('${BIN}' '${DESKTOP}' 'agents-chat-list-manager.png')
-sha256sums_x86_64=('SKIP' 'SKIP' 'SKIP')
+source_x86_64=('${BIN}' '${DESKTOP}' 'agents-chat-list-manager.png' 'LICENSE')
+sha256sums_x86_64=('SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 package() {
     install -Dm755 "\${srcdir}/${BIN}" "\${pkgdir}/usr/bin/${BIN}"
     install -Dm644 "\${srcdir}/${DESKTOP}" "\${pkgdir}/usr/share/applications/${PKG}.desktop"
     install -Dm644 "\${srcdir}/agents-chat-list-manager.png" "\${pkgdir}/usr/share/icons/hicolor/512x512/apps/${PKG}.png"
+    install -Dm644 "\${srcdir}/LICENSE" "\${pkgdir}/usr/share/licenses/\${pkgname}/LICENSE"
 }
 EOF
 
